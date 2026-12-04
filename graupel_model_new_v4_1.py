@@ -643,7 +643,7 @@ def graupel():
             lwc = namelist['RATDOWN'] * lw[pos]
             #dbar = db[pos]
             hw = 0.
-            wi = -5.
+            wi = namelist['w_down']
             # make downdraughts no deeper than DDEPTH km
             if abs(zdown - zkm) >= namelist['DDEPTH']:
                 # reset particle to normal environment

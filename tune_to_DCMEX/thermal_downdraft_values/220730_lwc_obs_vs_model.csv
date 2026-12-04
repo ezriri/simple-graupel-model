@@ -1,0 +1,16 @@
+sample,altitude_m,model_lwc,obs_min,obs_max,obs_mean,ratio_min,ratio_max,ratio_mean,note
+thermal,4460,1.4361,0.9723,1.2430,1.1263,0.6771,0.8655,0.7843,pre-explosive cloud
+thermal,4470,1.4490,1.0216,1.1650,1.1182,0.7050,0.8039,0.7717,post-explosive cloud
+thermal,4780,1.8302,0.9649,1.2006,1.0874,0.5272,0.6560,0.5942,pre-explosive cloud
+thermal,5800,2.8121,0.9180,1.0888,1.0003,0.3264,0.3872,0.3557,explosive cloud
+thermal,5860,2.8577,0.9649,1.9001,1.5052,0.3376,0.6649,0.5267,explosive and post-explosive cloud
+thermal,5880,2.8726,0.9481,1.9294,1.5937,0.3300,0.6717,0.5548,post-explosive cloud
+thermal,6030,2.9800,1.0289,1.5422,1.3360,0.3453,0.5175,0.4483,post-explosive cloud
+thermal,6200,3.0923,1.0046,1.9774,1.6726,0.3249,0.6395,0.5409,post-explosive cloud
+thermal,6360,3.1890,0.8195,2.0836,1.7162,0.2570,0.6534,0.5382,post-explosive cloud
+thermal,6520,3.2774,0.8544,1.7945,1.4319,0.2607,0.5475,0.4369,explosive cloud
+thermal,6690,3.3624,1.3070,1.8058,1.5853,0.3887,0.5371,0.4715,post-explosive cloud
+thermal,6850,3.4341,1.0554,1.6153,1.2747,0.3073,0.4704,0.3712,post-explosive cloud
+cloud_top,4780,1.8302,0.9649,1.2006,1.0874,0.5272,0.6560,0.5942,explosive cloud
+cloud_top,5860,2.8577,1.2727,1.8024,1.4557,0.4453,0.6307,0.5094,post-explosive cloud
+cloud_top,5880,2.8726,0.9481,1.9294,1.5937,0.3300,0.6717,0.5548,post-explosive cloud

@@ -1,4 +1,5 @@
 ## pulling out min, max, mean, sd of environmental variables for thermal values
+## add in Alan calculation of headwind - not just measured horizontal wind
 
 import sys
 import math
@@ -25,9 +26,8 @@ sys.path.append('/home/users/esree/dcmex_instruments/faam_data/')
 from faam_data_functions import faam_mo_files, time_adjust, get_nc_variable, mask_data, flatten_20hz_variable, mo_mean, datetime_to_sec, cloud_pass_time
 from faam_data_functions_v2 import faam_mo_files_v2, make_cdp_psd_v2, make_cdp_conc, cloud_pass_time_v2
 
-date = '220719'
-
-save_pth = '/home/users/esree/simple-graupel-model/tune_to_DCMEX/thermal_values/'
+date = '220730'
+save_pth = '/home/users/esree/simple-graupel-model/tune_to_DCMEX/thermal_downdraft_values/'
 
 faam_mo_paths_dic = faam_mo_files_v2() # dictionary containing dates + paths to nc files
 date_dict = faam_mo_paths_dic[date]
@@ -64,15 +64,25 @@ tas_high = tas_high.rename({'Time': 'time'})
 tas_flat, tas_time_high = flatten_20hz_variable(tas_high)
 
 LWC_unit_64hz, LWC_longname_64hz, LWC_64hz = mo_mean(mo_path_64hz, ('LWC1','LWC2'))
+LWC_64hz_t = LWC_64hz.rename({'Time': 'time'})
+lwc_aligned = LWC_64hz_t.interp(time=w_time_high)
+
+faam_hdg_unit, faam_hdg_longname, faam_hdg = get_nc_variable(faam_pth_high, 'HDG_GIN')
+faam_hdg = faam_hdg.rename({'Time': 'time'})
+hdg_flat, hdg_time_high = flatten_20hz_variable(faam_hdg)
 
 combined_dic = {
     'w_faam_high': {'data': w_high_flat, 'unit': faam_w_unit_high, 'time': w_time_high, 'colour': 'coral', 'label' : 'W faam 32hz'},
     'uv_wind_direction': {'data': uv_wind_direction, 'unit': uv_wind_direction.data.units, 'time': uv_wind_direction['time'].values, 'colour': 'seagreen', 'label' : 'UV Direction'},
+    'u_wind': {'data': u, 'unit': 'm/s', 'time': u_time_high, 'colour': 'lightseagreen', 'label' : 'U Wind'},
+    'v_wind': {'data': v, 'unit': 'm/s', 'time': v_time_high, 'colour': 'teal', 'label' : 'V Wind'},    
     'uv_wind_speed': {'data': uv_wind_speed, 'unit': uv_wind_speed.data.units, 'time': uv_wind_speed['time'].values, 'colour': 'navy', 'label' : 'UV Speed'},
     'N_d_high': {'data': cdp_conc, 'unit': cdp_conc.attrs.get('units'), 'time': cdp_conc['time'].values, 'colour': 'gray', 'label' : 'N_d high rate'},
     'alt_gin': {'data': alt, 'unit': alt_unit, 'time': alt['Time'].values, 'colour': 'tab:red', 'label' : 'Alt'},
-    'mean_LWC_64hz': {'data': LWC_64hz, 'unit': LWC_unit_64hz, 'time': LWC_64hz['Time'].values, 'colour': 'purple', 'label' : 'LWC 64hz'},
-    'tas_high': {'data': tas_flat, 'unit': tas_unit_high, 'time': tas_time_high, 'colour': 'darkorange', 'label' : 'TAS 32hz'}}
+    'mean_LWC_64hz': {'data': LWC_64hz, 'unit': lwc_aligned.units, 'time': LWC_64hz['Time'].values, 'colour': 'purple', 'label' : 'LWC 64hz'},
+    'lwc_aligned': {'data': lwc_aligned, 'unit': LWC_unit_64hz, 'time': lwc_aligned['time'].values, 'colour': 'lightpurple', 'label' : 'LWC Aligned'},
+    'tas_high': {'data': tas_flat, 'unit': tas_unit_high, 'time': tas_time_high, 'colour': 'darkorange', 'label' : 'TAS 32hz'},
+    'hdg': {'data': hdg_flat, 'unit': faam_hdg_unit, 'time': hdg_time_high, 'colour': 'darkviolet', 'label' : 'HDG 32hz'}}
 
 ### functions ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
 def get_stats(data):
@@ -120,9 +130,7 @@ def thermal_idx(sliced_dic_f, w_threshold = 0, lwc_threshold = 0):
     w_faam_high = sliced_dic_f['w_faam_high']['data']
     w_faam_high_masked = w_faam_high.where(w_faam_high >= w_threshold)
     
-    lwc_data = sliced_dic_f['mean_LWC_64hz']['data']
-    lwc_data = lwc_data.rename({'Time': 'time'})
-    lwc_aligned = lwc_data.interp(time=w_faam_high['time'])
+    lwc_aligned = sliced_dic_f['lwc_aligned']['data']
     lwc_masked = lwc_aligned.where(lwc_aligned >= lwc_threshold)
 
 
@@ -149,7 +157,6 @@ def thermal_idx(sliced_dic_f, w_threshold = 0, lwc_threshold = 0):
     end = ends[longest_idx]
     return (start, end)
 
-
 def thermal_width(idx_tuple, sliced_dic_f):
     if idx_tuple is np.nan:
         return np.nan
@@ -167,7 +174,6 @@ def thermal_times(idx_tuple, sliced_dic_f):
     start, end = idx_tuple
     t = pd.to_datetime(sliced_dic_f['w_faam_high']['time'])
     return t[start], t[end - 1]   # end is exclusive, so use end-1
-
 
 def slice_by_time(var_entry, t0, t1):
     data = var_entry['data']
@@ -203,6 +209,40 @@ def concatenate_samples(data_list):
 
     # For NumPy arrays
     return np.concatenate(data_list)
+
+def calc_hwind(sliced_dict):
+    """
+    Calculate the cloud divergence wind speed for a given cloud pass, adjusted for the average background wind speed.
+    Args:
+        sliced_dict (dict): A dictionary containing the sliced data for a single cloud pass. The dictionary should include the following keys: 'u_wind', 'v_wind', 'hdg', and 'lwc_aligned'. 
+    
+    Returns:
+        hwind (xarray.DataArray): The 
+    """
+    xte = sliced_dict['u_wind']['data']
+    yte = -1. * sliced_dict['v_wind']['data']
+    hdg = sliced_dict['hdg']['data']
+    lwc_mask = sliced_dict['lwc_aligned']['data'].where(sliced_dict['lwc_aligned']['data'] < 0.025) # we want out of cloud 
+
+    resu = np.sqrt(xte*xte + yte*yte)
+    angle = np.arctan2(yte,xte)*180./np.pi
+    if (angle < 0.0).any():
+        angle = xr.where(angle < 0.0, angle + 360.0, angle)
+
+    # change the heading angle into an angle in a x-y coordinate system
+    ang1 = (90.0 - hdg)*np.pi/180.0
+    ang1 = np.arctan2(-1.*np.cos(ang1),np.sin(ang1))*180./np.pi
+    if (ang1 < 0.0).any():
+        delangle = xr.where(ang1 < 0.0, angle - ( 360.+ ang1), angle - ang1)
+    else: delangle = angle - ang1
+
+    hwind_0 = resu*np.cos(delangle*np.pi/180.)
+    hwind_0_lwc_masked = hwind_0.where(lwc_mask.notnull())
+    average_hwind = hwind_0_lwc_masked.mean() # fixed value of background wind - just where out of cloud
+    hwind = hwind_0-average_hwind
+    hwind_abs = np.abs(hwind)
+
+    return hwind_abs
 ### functions ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
 
 
@@ -210,12 +250,14 @@ lwc_thres = 1
 w_thresholds = [0, 2, 5, 7, 10]
 
 thermal_variables = {
-    'lwc': 'mean_LWC_64hz',
+    'lwc': 'lwc_aligned',
     'droplet_concentration': 'N_d_high',
     'w': 'w_faam_high',
-    'uv': 'uv_wind_speed',}
+    'hwind': 'hwind'}
 
-start_times_buf, end_times_buf = cloud_pass_time_v2(mo_path_64hz, sec_buffer=5)
+#start_times_buf, end_times_buf = cloud_pass_time_v2(mo_path_64hz, sec_buffer=5)
+start_times_buf, end_times_buf = cloud_pass_time_v2(mo_path_64hz, sec_buffer=10)
+
 
 results = []
 
@@ -244,7 +286,15 @@ for w_thres in w_thresholds:
                 **d,
                 "data": sliced_data,
                 "time": time[mask],}
-            
+
+        ## need to calculate wind for cloud divergence (headwind?)
+        slice_hwind = calc_hwind(sliced_dic)
+        sliced_dic['hwind'] = {
+            "data": slice_hwind,
+            "unit": slice_hwind.data.units,
+            "time": slice_hwind['time'].values,
+            "colour": 'orange',
+            "label": 'Horizontal Wind',}
         # ----------------------------------
         # Identify thermal segment
         idx_tuple = thermal_idx(
@@ -368,5 +418,5 @@ for w_thres in w_thresholds:
 # Create and export CSV
 # ==================================
 df_results = pd.DataFrame(results)
-df_results.to_csv(f"{save_pth}{date}_thermal_summary.csv", index=False)
+df_results.to_csv(f"{save_pth}{date}_thermal_summary_v2_abs.csv", index=False)
 

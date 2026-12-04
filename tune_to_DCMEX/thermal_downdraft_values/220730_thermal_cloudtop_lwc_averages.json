@@ -1,0 +1,24 @@
+{
+    "_comment": "using 220730_thermal_summary.xlsx and 20220730_matched_cloud_heights.xlsx. Figure out limits to lwc adjusments. Keys are of altitude in m",
+    "_units": "g/m3",
+
+    "thermal": {
+        "4460": {"mean": 1.12628135, "min": 0.97229505, "max": 1.24298978, "note": "pre-explosive cloud"},
+        "4780": {"mean": 1.08744264, "min": 0.96487558, "max": 1.20055008, "note": "pre-explosive cloud"},
+        "5800": {"mean": 1.00029373, "min": 0.91798091, "max": 1.08883953, "note": "explosive cloud"},
+        "5860": {"mean": 1.50516747, "min": 0.96487546, "max": 1.90009665, "note": "explosive and post-explosive cloud"},
+        "6520": {"mean": 1.43192603, "min": 0.85440779, "max": 1.79454064, "note": "explosive cloud"},
+        "4470": {"mean": 1.11818695, "min": 1.02157474, "max": 1.16495919, "note": "post-explosive cloud"},
+        "6030": {"mean": 1.33602826, "min": 1.02885032, "max": 1.54217660, "note": "post-explosive cloud"},
+        "6200": {"mean": 1.67262871, "min": 1.00463772, "max": 1.97741294, "note": "post-explosive cloud"},
+        "6360": {"mean": 1.71620388, "min": 0.81953573, "max": 2.08359432, "note": "post-explosive cloud"},
+        "6690": {"mean": 1.58530411, "min": 1.30695367, "max": 1.80583978, "note": "post-explosive cloud"},
+        "6850": {"mean": 1.27470857, "min": 1.05538499, "max": 1.61526704, "note": "post-explosive cloud"},
+        "5880": {"mean": 1.59367249, "min": 0.94808853, "max": 1.92940879, "note": "post-explosive cloud"}
+    },
+    "cloud_top": {
+        "4780": {"mean": 1.087442636, "min": 0.964875579, "max": 1.200550079, "note": "explosive cloud"},
+        "5860": {"mean": 1.45568049, "min": 1.272657633, "max": 1.802408457, "note": "post-explosive cloud"},
+        "5880": {"mean": 1.59367249, "min": 0.948088527, "max": 1.929408789, "note": "post-explosive cloud"}
+    }
+}
