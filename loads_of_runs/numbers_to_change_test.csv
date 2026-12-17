@@ -22,7 +22,7 @@ RATDOWN,0.1,,,
 WCTDEB,-2,,,
 cloud_mu,2.5,,,
 n_cloud_drops,,1.60E+08,3.66E+08,7.80E+08
-hmflag,1,,,
+hmflag,0,,,
 HMRINIT,1.00E-05,,,
 HMFACT,5.00E+07,,,
 runtime,60,,,

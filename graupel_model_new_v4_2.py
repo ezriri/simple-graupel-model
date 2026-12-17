@@ -516,6 +516,10 @@ def graupel():
     horizontal_position_s = [] # horizontal position of particle (km)
     horizontal_wind_s = [] # horizontal wind (m/s)
     conc_s = [] # concentration of particles (n/m3)
+    ## envi variables related to particles
+    particle_lwc_s = [] # liquid water content the particle experiences(g/m3)
+    particle_temp_s = [] # temperature the particle experiences (K)
+    envi_vertical_velocity_s = [] # vertical velocity the particle experiences (m/s)
 
     # are we growing a splinter particle or a graupel particle?
     # splinter == 0 -> graupel particle // splinter == 1 -> splinter particle
@@ -534,6 +538,9 @@ def graupel():
         horizontal_position_s.extend(empty)
         horizontal_wind_s.extend(empty)
         conc_s.extend(empty)
+        particle_lwc_s.extend(empty)
+        particle_temp_s.extend(empty)
+        envi_vertical_velocity_s.extend(empty)
     else:
         istart = 0
     pos = 0
@@ -551,6 +558,8 @@ def graupel():
                 time = stime[hmj]
             else: # graupel particle
                 z = namelist['zinit']
+                if z > namelist['ctop_init']:
+                    z = namelist['ctop_init'] # particles cannot be above cloud top
                 x = 0.
                 time = 0.
             zold = z
@@ -1108,6 +1117,10 @@ def graupel():
         horizontal_wind_s.append(hw)
         conc_s.append(conc_n)
 
+        particle_lwc_s.append(lwc) # kg/m3
+        particle_temp_s.append(tempc)
+        envi_vertical_velocity_s.append(wi)
+
         time_m = time + namelist['DELTIM'] / 60. # time in minutes
         time += namelist['DELTIM'] / 60.
 
@@ -1135,7 +1148,11 @@ def graupel():
         "altitude": altitude_s,
         "horizontal_position": horizontal_position_s,
         "horizontal_wind": horizontal_wind_s,
-        'concentration': conc_s}
+        "concentration": conc_s,
+        "particle_lwc": particle_lwc_s,
+        "particle_temp": particle_temp_s,
+        "envi_vertical_velocity": envi_vertical_velocity_s
+    }
     return data_dict
 
 #~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ 
@@ -1195,7 +1212,6 @@ def main():
     # 2. set up particle properties
     # 2a. initialise arrays and variables - - - - - - - - - - - - - - - - - - - - - - - - - - - -
     # umax from continuity
-    #umax = namelist['UFACT'] * namelist['maxup'] / 2. # calculate horizontal wind
     umax = namelist['UMAX']
 
     # 2b. create initial particle size distribution (spectrum) - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -1254,7 +1270,8 @@ def main():
     # 4. set up thermals -- new(ish)!
     # 4a. setting up first thermal - - - - - - - - - - - - - - - - - - - - - - - - - - - -
     # initial positions of thermals
-    thtop1[0] = namelist['zinit'] / 1000. # top of thermal initally at the particles initial height
+    #thtop1[0] = namelist['zinit'] / 1000. # top of thermal initally at the particles initial height
+    thtop1[0] = namelist['ctop_init'] / 1000. # top of thermal initally at the particles initial height
     if thtop1[0] > namelist['CTOP']:
         thtop1[0] = namelist['CTOP'] # top of thermal cannot exceed cloud top
     cldtop[0] = thtop1[0] # cloud top = thermal top
@@ -1398,7 +1415,11 @@ def main():
         "altitude": [],
         "horizontal_position": [],
         "horizontal_wind": [],
-        "concentration": []}
+        "concentration": [],
+        "particle_lwc": [],
+        "particle_temp": [],
+        "envi_vertical_velocity": []
+        }
 
     for jj in range(MAX1):
         j = jj # j = current particle index
@@ -1429,7 +1450,11 @@ def main():
             "altitude": [],
             "horizontal_position": [],
             "horizontal_wind": [],
-            "concentration": []}
+            "concentration": [],
+            "particle_lwc": [],
+            "particle_temp": [],
+            "envi_vertical_velocity": []
+        }
         
         splinter = 1
         hmj = 0
@@ -1454,6 +1479,7 @@ def main():
     ## 6. making netcdf! + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + 
     fname = os.path.join(namelist['save_loc'], f"{save_name}.nc")
     nc = Dataset(fname, "w", format="NETCDF4")
+    nc.set_fill_off()
     # dimensions - - - - - -
     nc.createDimension("time", numt_0)
     nc.createDimension("height", namelist['MAX2'])
@@ -1474,15 +1500,7 @@ def main():
     make_nc_variable(env_nc, ps, "pressure", ("height",), "hPa", "environmental pressure")
     make_nc_variable(env_nc, tr, "temperature", ("height",), "K", "environmental temperature")
     make_nc_variable(env_nc, lw, "lwc", ("height",), "kg m-3", "environmental liquid water content")
-    #make_nc_variable(env_nc, db, "cloud_drop_diameter", ("height",), "um", "mean cloud drop diameter") # use casim, this is not used
     make_nc_variable(env_nc, vv, "vertical_velocity", ("height",), "m s-1", "environmental vertical velocity")
-    ## envi variables varying with time:
-    #make_nc_variable(env_nc, np.where(thtop1[:numt_0] == np.nan, np.nan, thtop1[:numt_0]), "thermal_top_1", ("time",), "km", "top altitude of thermal 1")
-    #make_nc_variable(env_nc, np.where(thbase1[:numt_0] == np.nan, np.nan, thbase1[:numt_0]), "thermal_base_1", ("time",), "km", "base altitude of thermal 1")
-    #make_nc_variable(env_nc, np.where(thtop2[:numt_0] == np.nan, np.nan, thtop2[:numt_0]), "thermal_top_2", ("time",), "km", "top altitude of thermal 2")
-    #make_nc_variable(env_nc, np.where(thbase2[:numt_0] == np.nan, np.nan, thbase2[:numt_0]), "thermal_base_2", ("time",), "km", "base altitude of thermal 2")
-    #make_nc_variable(env_nc, np.where(cldtop[:numt_0] == np.nan, np.nan, cldtop[:numt_0]), "cloud_top", ("time",), "km", "cloud top altitude")
-    #make_nc_variable(env_nc, np.where(downbase[:numt_0] == np.nan, np.nan, downbase[:numt_0]), "debris_base", ("time",), "km", "base altitude of descending cloud-top debris")
 
     make_nc_variable(env_nc, thtop1[:numt_0], "thermal_top_1", ("time",), "km", "top altitude of thermal 1")
     make_nc_variable(env_nc, thbase1[:numt_0], "thermal_base_1", ("time",), "km", "base altitude of thermal 1")
@@ -1502,7 +1520,10 @@ def main():
     make_nc_variable(ice_nc, particle_data_t["horizontal_position"], "horizontal_position", ("particle", "time"), "km", "graupel particle horizontal position")
     make_nc_variable(ice_nc, particle_data_t["horizontal_wind"], "horizontal_wind", ("particle", "time"), "m s-1", "graupel particle horizontal wind")
     # not including conc, as in the model it is just wrong
-    #make_nc_variable(ice_nc, particle_data["concentration"], "concentration", ("particle", "time"), "m-3", "graupel particle concentration")
+    ## envi conditions at the particle position
+    make_nc_variable(ice_nc, particle_data_t["particle_lwc"], "particle_lwc", ("particle", "time"), "kg m-3", "liquid water content at graupel particle position")
+    make_nc_variable(ice_nc, particle_data_t["particle_temp"], "particle_temp", ("particle", "time"), "K", "temperature at graupel particle position")
+    make_nc_variable(ice_nc, particle_data_t["envi_vertical_velocity"], "envi_vertical_velocity", ("particle", "time"), "m s-1", "environmental vertical velocity at graupel particle position")
 
 
     # only make splinter group if there are splinters
@@ -1518,7 +1539,9 @@ def main():
         make_nc_variable(splinter_nc, splinter_data_t["horizontal_position"], "horizontal_position", ("splinter_particle", "time"), "km", "graupel splinter horizontal position")
         make_nc_variable(splinter_nc, splinter_data_t["horizontal_wind"], "horizontal_wind", ("splinter_particle", "time"), "m s-1", "graupel splinter horizontal wind")
         # not including conc
-        #make_nc_variable(splinter_nc, splinter_data["concentration"], "concentration", ("splinter_particle", "time"), "m-3", "graupel particle concentration")
+        make_nc_variable(splinter_nc, splinter_data_t["particle_lwc"], "particle_lwc", ("particle", "time"), "kg m-3", "liquid water content at graupel particle position")
+        make_nc_variable(splinter_nc, splinter_data_t["particle_temp"], "particle_temp", ("particle", "time"), "K", "temperature at graupel particle position")
+        make_nc_variable(splinter_nc, splinter_data_t["envi_vertical_velocity"], "envi_vertical_velocity", ("particle", "time"), "m s-1", "environmental vertical velocity at graupel particle position")
 
     # add metadata about what version of py file used + what namelist used
     nc.pyfile_name = sys.argv[0]

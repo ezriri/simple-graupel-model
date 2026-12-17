@@ -9,17 +9,18 @@
 ## initial particle diameters (mm):
 diam = [.05, .1, .2, .3, .4, .5, .6, .7, .8, .9]
 zinit = 6500 # ** initial height of particles (m) **
+ctop_init = 6500 # initialisation of cloud top at start of simulation (m)
 
 ## atmosphere properties ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
 ## thermal properties ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
 maxup = 5           # ** maximum updraft velocity (m/s) **
 zmax = 7            # height of maximum updraft (km) - 7km from paper
-UFACT = 1.0         # mult factor for umax (max updraft)
+#UFACT = 1.0         # mult factor for umax (max updraft)
 DDEPTH = 1.0        # depth that downdraught descends
 TDEPTH = 2.0        # initial depth of thermals (km)
-TGAP = 1.2          # vertical distance between thermals (km)
+TGAP = 1.2           # vertical distance between thermals (km) [paper is 1.2, but we want only 1 thermal]
 TWID = TDEPTH       # width of thermal incl downdraught
-DOWN = 0.4          # width of downdraught (km)
+#DOWN = 0.4          # width of downdraught (km)
 UMAX = 2.8          # max horizontal wind (m/s) ?? # UFACT * maxup / 2.
 
 ## cloud properties ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~

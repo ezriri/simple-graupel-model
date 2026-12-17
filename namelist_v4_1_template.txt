@@ -1,0 +1,47 @@
+## particle properties ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+## initial particle diameters (mm):
+diam = [.05, .1, .2, .3, .4, .5, .6, .7, .8, .9]
+zinit =
+
+## atmosphere properties ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+## thermal properties ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+maxup = 
+zmax =
+UFACT = 
+DDEPTH =
+TDEPTH = 
+TGAP = 
+TWID = 
+UMAX = 
+
+## cloud properties ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+wbase = 
+CTOP = 
+GENCTOP =
+tbase = 
+pbase =
+w_down = 
+
+ZCT =
+
+#(RAT - ratio of LWC to adiabatic LWC)
+RATTH = 
+RATCT = 
+RATDEB = 
+RATDOWN = 
+WCTDEB =
+
+## CASIM cloud drop ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+cloud_mu =
+n_cloud_drops =
+
+## HM properties ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ 
+hmflag = 
+HMRINIT = 
+HMFACT =
+
+## other ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+save_loc = '/gws/ssde/j25a/dcmex/users/ezriab/graupel_model_output/loads_test/'
+runtime = 
+DELTIM = 
+MAX2 =
