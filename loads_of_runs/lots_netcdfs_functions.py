@@ -3,6 +3,7 @@ import xarray as xr
 from glob import glob
 import pandas as pd
 import numpy as np
+import os
 
 # ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
 def root_attrs(f):
@@ -80,3 +81,52 @@ def open_splinter(files, group=None):
     )
 
 # ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+def select_particles(ds, regime, alt_range, quiescent=0.5, w_var="envi_vertical_velocity", alt_var="altitude", min_max_size = (None, None)):
+    """
+    in model output - pull out particles which meet altitude thresholds (and optionally min / max size thresholds)
+    Mask ds to a w regime and altitude window; everything else becomes NaN.
+    !! we drop rest of the dataframe that doesn't meet conditions
+    """
+    w = ds[w_var]
+    if regime == "up":
+        w_mask = w > quiescent
+    elif regime == "down":
+        w_mask = w < -quiescent
+    elif regime == "quiescent":
+        w_mask = abs(w) <= quiescent
+    else:
+        raise ValueError(f"unknown regime {regime!r}")
+
+    lo, hi = alt_range
+    alt_mask = (ds[alt_var] >= lo) & (ds[alt_var] <= hi)
+
+    if min_max_size != (None, None):
+        min_size, max_size = min_max_size
+        size_mask = (ds["diameter"] >= min_size) & (ds["diameter"] <= max_size)
+        mask = (w_mask & alt_mask & size_mask).compute()
+    else:
+        mask = (w_mask & alt_mask).compute()
+    return ds.where(mask, drop=True), int(mask.sum())
+
+
+# ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+def pulling_out_pid_and_full_run(select_df, full_df):
+    """
+    after pull out particles which meet conditions from 'select_particles'
+    pull out specific object identifyier - and the full dataframe
+    """
+    selected_pids = np.unique(select_df.pid.values) # IDs of the selected particles
+    full_sel = full_df.where(full_df.pid.isin(selected_pids), drop=True) # pull out these particles
+
+    return selected_pids, full_sel
+
+# ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~~
+def rows_of_pids(opened_csv, full_sel_df):
+    """
+    of the full df - which contains the full information about particles which meet conditions
+    go back to opened original csv - that details about what were intial conditions
+    and pull out the initial conditions of matching particles
+    """
+    selected_namelist_names = [os.path.basename(p) for p in full_sel_df["namelist_file"].values]
+    selected_namelist_rows = opened_csv[opened_csv['namelist'].isin(selected_namelist_names)]
+    return selected_namelist_rows

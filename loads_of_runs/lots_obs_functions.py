@@ -41,31 +41,6 @@ def split_by_regime(df, w_col="faam_w_m s-1", quiescent=0.5):
         "quiescent": df[w.abs() <= quiescent],
         "down":      df[w < -quiescent],}
 
-# ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
-def select_particles(ds, regime, alt_range, quiescent=0.5, w_var="envi_vertical_velocity", alt_var="altitude", min_max_size = (None, None)):
-    """
-    Mask ds to a w regime and altitude window; everything else becomes NaN.
-    """
-    w = ds[w_var]
-    if regime == "up":
-        w_mask = w > quiescent
-    elif regime == "down":
-        w_mask = w < -quiescent
-    elif regime == "quiescent":
-        w_mask = abs(w) <= quiescent
-    else:
-        raise ValueError(f"unknown regime {regime!r}")
-
-    lo, hi = alt_range
-    alt_mask = (ds[alt_var] >= lo) & (ds[alt_var] <= hi)
-
-    if min_max_size != (None, None):
-        min_size, max_size = min_max_size
-        size_mask = (ds["diameter"] >= min_size) & (ds["diameter"] <= max_size)
-        mask = (w_mask & alt_mask & size_mask).compute()
-    else:
-        mask = (w_mask & alt_mask).compute()
-    return ds.where(mask, drop=True), int(mask.sum())
 
 # ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
 def min_mean_max_p(data, columns):
